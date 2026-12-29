@@ -11,14 +11,20 @@ test -n "$commit"
 test "$commit" != "null"
 
 mkdir -p "$staging/Routes" "$staging/Data"
+downloads=()
 for act in {1..10}; do
-  curl -fsSL "https://raw.githubusercontent.com/HeartofPhos/exile-leveling/$commit/common/data/routes/act-$act.txt" \
-    -o "$staging/Routes/act-$act.txt"
+  downloads+=(--url "https://raw.githubusercontent.com/HeartofPhos/exile-leveling/$commit/common/data/routes/act-$act.txt"
+    --output "$staging/Routes/act-$act.txt")
 done
 
 for file in areas quests; do
-  curl -fsSL "https://raw.githubusercontent.com/HeartofPhos/exile-leveling/$commit/common/data/json/$file.json" \
-    -o "$staging/Data/$file.json"
+  downloads+=(--url "https://raw.githubusercontent.com/HeartofPhos/exile-leveling/$commit/common/data/json/$file.json"
+    --output "$staging/Data/$file.json")
+done
+
+curl -fsSL --parallel --parallel-immediate --parallel-max 12 --fail-early "${downloads[@]}"
+
+for file in areas quests; do
   jq empty "$staging/Data/$file.json"
 done
 
